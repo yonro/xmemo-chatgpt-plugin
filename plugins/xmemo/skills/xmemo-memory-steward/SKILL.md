@@ -115,7 +115,8 @@ A recall-only request never authorizes a write.
 | Correction to an existing saved concept | `update_memory` |
 | Concrete future action | `todo` |
 | Active resumable checkpoint | `update_state` |
-| Significant milestone or handoff occurrence | `record_event` |
+| Explicitly requested saved project handoff or status change | `project_handoff` |
+| Significant milestone or historical handoff occurrence, when separately authorized | `record_event` |
 | Explicit formal-project creation or authorized project mutation | `project` |
 | Expense or financial record (no payment execution) | `ledger` |
 
@@ -164,5 +165,5 @@ prove the write failed; report uncertainty instead of automatically duplicating
 it. Use supported idempotency/version fields for tools that provide them.
 
 XMemo shares context only across authorized connections. It does not restore
-original chat threads, guarantee another agent saved its work, or send handoffs.
+original chat threads, guarantee another agent saved its work, or deliver handoffs externally.
 Use visual tools only for requested workspaces; use text tools for text answers.

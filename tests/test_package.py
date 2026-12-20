@@ -19,13 +19,30 @@ class PackageTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
     def test_deterministic(self):
-        path = build(self.root, 'v1.0.2')
+        path = build(self.root, 'v1.0.3')
         first = path.read_bytes()
         self.assertEqual(first, build(self.root).read_bytes())
     def test_memory_steward_is_required(self):
         shutil.rmtree(self.plugin / 'skills/xmemo-memory-steward')
         with self.assertRaisesRegex(ValueError, 'Unexpected skill set'):
             build(self.root)
+
+    def test_missing_project_handoff_fails_validation(self):
+        path = self.root / 'submission/connected-tool-contract.json'
+        contract = json.loads(path.read_text())
+        del contract['tools']['project_handoff']
+        path.write_text(json.dumps(contract))
+        with self.assertRaisesRegex(ValueError, 'inventory must match'):
+            validate_repository(self.root)
+
+    def test_state_read_case_cannot_be_replaced_by_a_write(self):
+        path = self.root / 'submission/chatgpt-app-submission.json'
+        snapshot = json.loads(path.read_text())
+        case = next(c for c in snapshot['test_cases'] if c['tools_triggered'] == 'get_project_state')
+        case['tools_triggered'] = 'project_handoff'
+        path.write_text(json.dumps(snapshot))
+        with self.assertRaisesRegex(ValueError, 'read-only project-state case'):
+            validate_repository(self.root)
 
     def test_tag_mismatch(self):
         with self.assertRaises(ValueError): build(self.root, '9.9.9')
@@ -80,7 +97,7 @@ class PackageTests(unittest.TestCase):
         with zipfile.ZipFile(build(self.root)) as archive:
             manifest = json.loads(archive.read('.codex-plugin/plugin.json'))
             self.assertEqual(manifest['name'], 'app-6a112deb1d4881919bde555b7c16b24b')
-            self.assertEqual(manifest['version'], '1.0.2')
+            self.assertEqual(manifest['version'], '1.0.3')
             self.assertEqual(manifest['mcpServers'], './.mcp.json')
             self.assertEqual(json.loads(archive.read('.mcp.json')), {
                 'mcpServers': {'xmemo': {'type': 'http', 'url': 'https://xmemo.dev/mcp'}}})

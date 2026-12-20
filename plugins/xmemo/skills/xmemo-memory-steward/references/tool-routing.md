@@ -34,6 +34,8 @@ calling these tools; do not route prohibited content through another tool.
 
 | Intent | Tool |
 | --- | --- |
+| Read active checkpoints, pending handoffs, and paths for one authorized project | `get_project_state` |
+| Create, acknowledge, or cancel an explicitly requested in-project handoff | `project_handoff` |
 | Save or replace resumable working state | `update_state` |
 | Record a completed milestone, decision occurrence, or handoff event | `record_event` |
 | Create, update, complete, or list action items | `todo` |
@@ -66,9 +68,10 @@ only needs a concise text answer.
 ## Public-surface boundary
 
 The ChatGPT public tool surface does not expose a dedicated restart-snapshot
-restore operation. Reconstruct a resumed session from `recall_context`,
-`get_project_summary`, relevant TODOs, and recorded events. Do not claim that
-XMemo can reopen the original ChatGPT thread.
+restore operation. Use `get_project_state` for the current project record, not
+the original chat. If it is unavailable, use scoped `recall_context` or
+`get_project_summary` and state which checkpoint or handoff facts are unverified.
+Neither reading state nor preparing a brief acknowledges a handoff.
 
 
 ## Parameter and mutation discipline
@@ -92,5 +95,10 @@ not an authorization filter. For temporal reads, follow
   memory edits use `memory_ref`, not `memory_id`. Inspect action-specific
   requirements; the session's declaration may abbreviate its union schema.
 - `open_todo_board` and `open_ledger` need the real IANA `owner_timezone`.
+- `project_handoff` writes inside XMemo, not to another agent's inbox. For an
+  authorized change use `create`, `ack`, or `cancel` on the exact project.
+  For ack/cancel use the verified handoff ID and version. Keep the same
+  idempotency key for retries of the same request; do not duplicate an
+  uncertain create or use a different tool to manufacture a receipt.
 - Reconcile uncertain write results before retrying. Return partial failures
   honestly; do not imply a multi-call transaction or successful delivery.

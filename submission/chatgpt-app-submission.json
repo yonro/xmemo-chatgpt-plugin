@@ -18,8 +18,8 @@
         "destructiveHint": false
       },
       "justifications": {
-        "read_only_justification": "Only returns the authenticated XMemo connector identity, account context, scopes, and tenant metadata.",
-        "open_world_justification": "Does not write to public internet state or third-party systems.",
+        "read_only_justification": "Retrieves connection status, the account display name, and granted scopes without changing state or returning internal identifiers.",
+        "open_world_justification": "Reads only the authenticated session's private XMemo connection state without publishing content or contacting third parties.",
         "destructive_justification": "Does not delete, overwrite, revoke access, or perform irreversible actions."
       }
     },
@@ -30,9 +30,9 @@
         "destructiveHint": false
       },
       "justifications": {
-        "read_only_justification": "Creates or deduplicates one durable memory and automatically attaches a valid Projects path only when that formal project already exists.",
-        "open_world_justification": "Writes only to the authenticated user's private or authorized scoped XMemo workspace. It does not create projects or send data to public or third-party systems.",
-        "destructive_justification": "Creates or updates bounded XMemo memory records without deleting or irreversibly removing content. A missing project must be created explicitly through project(entity='project', action='create')."
+        "read_only_justification": "Creates or deduplicates one durable memory and attaches an authorized project when requested via 'project' or an existing 'Projects/<name>' path.",
+        "open_world_justification": "Writes only to the authenticated user's private XMemo storage without publishing content or contacting third parties.",
+        "destructive_justification": "Creates or deduplicates bounded memory records without deleting or irreversibly removing content."
       }
     },
     "record_event": {
@@ -43,7 +43,7 @@
       },
       "justifications": {
         "read_only_justification": "Records a significant event, milestone, decision, or handoff in the authenticated user's XMemo timeline.",
-        "open_world_justification": "Writes only to the authenticated user's private or scoped XMemo workspace.",
+        "open_world_justification": "Appends one timeline event only to the authenticated user's private XMemo storage without publishing content or contacting third parties.",
         "destructive_justification": "Appends a bounded timeline event without deleting or overwriting existing memory content."
       }
     },
@@ -51,48 +51,84 @@
       "annotations": {
         "readOnlyHint": false,
         "openWorldHint": false,
+        "destructiveHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Creates or replaces one scoped working-state slot for the current task, next action, or blocker in the authenticated user's XMemo workspace.",
+        "open_world_justification": "Writes only to the authenticated user's private XMemo working state without publishing content or contacting third parties.",
+        "destructive_justification": "Replaces the active value of the same scoped working-state slot while leaving durable memories intact."
+      }
+    },
+    "get_project_state": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
         "destructiveHint": false
       },
       "justifications": {
-        "read_only_justification": "Upserts bounded working state such as the current task, next action, or blocker in the authenticated user's XMemo workspace.",
-        "open_world_justification": "Writes only to the authenticated user's private or scoped XMemo workspace.",
-        "destructive_justification": "Updates an expiring working-state record without deleting durable memories or bypassing tenant scope."
+        "read_only_justification": "Reads a project's current state, including active checkpoints, pending handoffs, and memory paths.",
+        "open_world_justification": "Reads only project data the signed-in user can access in XMemo.",
+        "destructive_justification": "Does not change or delete project records."
       }
     },
-    "todo": {
-      "annotations": {"readOnlyHint": false, "openWorldHint": false, "destructiveHint": false},
-      "justifications": {
-        "read_only_justification": "Creates, updates, completes, or lists authorized TODOs in the user's XMemo workspace.",
-        "open_world_justification": "Reads and writes only the authenticated user's private or scoped XMemo workspace.",
-        "destructive_justification": "This dispatcher does not delete TODOs or bypass confirmation; an explicit request to remove a specific TODO is routed separately to forget with its exact TODO ID."
-      }
-    },
-    "ledger": {
-      "annotations": {"readOnlyHint": false, "openWorldHint": false, "destructiveHint": false},
-      "justifications": {
-        "read_only_justification": "Records, lists, summarizes, or updates authorized Ledger data and renewal reminders for the user's external services.",
-        "open_world_justification": "Reads and writes only the authenticated user's private or scoped XMemo workspace.",
-        "destructive_justification": "Does not delete transactions or contact, cancel, or modify external services."
-      }
-    },
-    "project": {
-      "annotations": {"readOnlyHint": false, "openWorldHint": false, "destructiveHint": false},
-      "justifications": {
-        "read_only_justification": "Creates an explicitly requested project or updates records in a project authorized by the caller's server-enforced grant.",
-        "open_world_justification": "Creates or updates only the authenticated user's authorized XMemo project workspace and does not publish to external systems.",
-        "destructive_justification": "Does not provide deletion actions. Project creation is explicit and idempotently reuses the same canonical project; edits preserve authorization and version checks."
-      }
-    },
-    "update_memory": {
+    "project_handoff": {
       "annotations": {
         "readOnlyHint": false,
         "openWorldHint": false,
         "destructiveHint": false
       },
       "justifications": {
-        "read_only_justification": "Updates the content, location, or memory type of one user-selected visible XMemo memory.",
-        "open_world_justification": "Writes only to the authenticated user's private or scoped XMemo workspace.",
-        "destructive_justification": "Updates a selected memory through XMemo's versioned write path; prior versions remain available for audit and recovery, and the tool does not delete records or perform permanent removal."
+        "read_only_justification": "Creates, acknowledges, or cancels a handoff within an authorized project.",
+        "open_world_justification": "Records the handoff inside XMemo without contacting an external recipient.",
+        "destructive_justification": "Acknowledging or cancelling changes the handoff's status and retains its record and history."
+      }
+    },
+    "todo": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Creates, updates, completes, lists, or bulk soft-deletes authorized TODO records, so the tool is not strictly read-only.",
+        "open_world_justification": "Reads and writes only the authenticated user's private XMemo TODO records without sending messages, publishing content, or contacting third parties.",
+        "destructive_justification": "Changes existing TODO state and permits recoverable bulk soft-deletion only after explicit user intent with confirm_delete_all=true."
+      }
+    },
+    "ledger": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Adds, reads, or updates private Ledger transaction records, so the tool is not strictly read-only.",
+        "open_world_justification": "Reads and writes only private XMemo Ledger records without contacting, enrolling in, charging, or cancelling any external service.",
+        "destructive_justification": "Can replace stored transaction state inside the authenticated user's private Ledger but cannot modify an external service."
+      }
+    },
+    "project": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Creates explicitly requested projects and updates, links, or unlinks records inside an authorized project, so the tool is not read-only.",
+        "open_world_justification": "Reads and writes only the authenticated user's private XMemo project records without publishing content externally.",
+        "destructive_justification": "Can change or unlink existing project state, with applicable mutations requiring an exact authorized project, target reference, and expected version."
+      }
+    },
+    "update_memory": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Changes the content, location, or type of one exact user-selected memory, so the tool is not read-only.",
+        "open_world_justification": "Updates only one memory in the authenticated user's private XMemo storage without publishing content externally.",
+        "destructive_justification": "Replaces the active value of an exact memory while retaining its XMemo version history."
       }
     },
     "recall": {
@@ -103,15 +139,19 @@
       },
       "justifications": {
         "read_only_justification": "Retrieves the most relevant visible memories without changing them.",
-        "open_world_justification": "Does not write to public internet state or third-party systems.",
+        "open_world_justification": "Reads only the authenticated user's private XMemo memory records without publishing content or querying external APIs.",
         "destructive_justification": "Does not delete, overwrite, revoke access, or perform irreversible actions."
       }
     },
     "search_memory": {
-      "annotations": {"readOnlyHint": true, "openWorldHint": false, "destructiveHint": false},
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
       "justifications": {
         "read_only_justification": "Searches visible scoped or team memory records without modifying them.",
-        "open_world_justification": "Does not write to public internet state or third-party systems.",
+        "open_world_justification": "Reads only authorized private XMemo records within the requested scope or team filter without publishing content or querying external APIs.",
         "destructive_justification": "Does not delete, overwrite, revoke access, or perform irreversible actions."
       }
     },
@@ -123,7 +163,7 @@
       },
       "justifications": {
         "read_only_justification": "Builds a bounded context package from visible memories without changing them.",
-        "open_world_justification": "Does not write to public internet state or third-party systems.",
+        "open_world_justification": "Reads only authorized private XMemo records to assemble a bounded context pack without publishing content or querying external APIs.",
         "destructive_justification": "Does not delete, overwrite, revoke access, or perform irreversible actions."
       }
     },
@@ -135,7 +175,7 @@
       },
       "justifications": {
         "read_only_justification": "Returns a user-facing overview of visible memories without modifying them.",
-        "open_world_justification": "Does not write to public internet state or third-party systems.",
+        "open_world_justification": "Reads aggregate information only from the authenticated user's private XMemo workspace without publishing content or querying external APIs.",
         "destructive_justification": "Does not delete, overwrite, revoke access, or perform irreversible actions."
       }
     },
@@ -147,7 +187,7 @@
       },
       "justifications": {
         "read_only_justification": "Counts an exact word or phrase across visible user memories without modifying records.",
-        "open_world_justification": "Does not write to public internet state or third-party systems.",
+        "open_world_justification": "Counts a phrase only across authorized private XMemo memories without publishing content or querying external APIs.",
         "destructive_justification": "Does not delete, overwrite, revoke access, or perform irreversible actions."
       }
     },
@@ -158,8 +198,8 @@
         "destructiveHint": false
       },
       "justifications": {
-        "read_only_justification": "Explains a selected visible memory using retrieval and version signals without modifying it.",
-        "open_world_justification": "Does not write to public internet state or third-party systems.",
+        "read_only_justification": "Explains a selected visible memory using retrieval, version, and authorized lifecycle/location signals without modifying it.",
+        "open_world_justification": "Reads one authorized private XMemo memory plus its retrieval and version signals without publishing content or querying external APIs.",
         "destructive_justification": "Does not delete, overwrite, revoke access, or perform irreversible actions."
       }
     },
@@ -170,8 +210,8 @@
         "destructiveHint": true
       },
       "justifications": {
-        "read_only_justification": "Deletes one user-selected visible XMemo memory, TODO, or Ledger record by target or exact memory_id; defaults to a recoverable soft delete, with permanent deletion only via an explicit mode='hard' parameter.",
-        "open_world_justification": "Changes only private or scoped XMemo memory state for the authenticated account.",
+        "read_only_justification": "Deletes one exact authorized XMemo memory, TODO, or Ledger record, so the tool is not read-only.",
+        "open_world_justification": "Deletes only a record in the authenticated user's private XMemo storage without publishing content or notifying external systems.",
         "destructive_justification": "By default soft-deletes the selected memory or TODO (recoverable with restore_memory); when the user explicitly confirms permanent deletion and mode='hard' is passed, removes the memory, its version history, conflicts, and corresponding Ledger row irrecoverably."
       }
     },
@@ -183,7 +223,7 @@
       },
       "justifications": {
         "read_only_justification": "Restores one user-selected soft-deleted XMemo memory and changes only the authenticated user workspace.",
-        "open_world_justification": "Changes only private or scoped XMemo memory state for the authenticated account.",
+        "open_world_justification": "Returns one soft-deleted record to active status only in the authenticated user's private XMemo storage without notifying external systems.",
         "destructive_justification": "Reverses a recoverable soft deletion by returning a selected memory to active status; it does not erase content, history, or other records."
       }
     },
@@ -194,9 +234,9 @@
         "destructiveHint": false
       },
       "justifications": {
-        "read_only_justification": "Opens the TODO Board workspace widget to let the user browse and manage their tasks in a visual fullscreen board.",
-        "open_world_justification": "Does not query external internet APIs; only runs within the authorized XMemo workspace.",
-        "destructive_justification": "Does not perform destructive changes or delete any records."
+        "read_only_justification": "Opens an authorized read-only TODO Board view without changing TODO data, while edits and deletion use separate write tools.",
+        "open_world_justification": "Renders only the authenticated user's private XMemo TODO data without publishing content or querying external APIs.",
+        "destructive_justification": "Reads and renders TODO data without updating, completing, or deleting any record."
       }
     },
     "open_ledger": {
@@ -206,9 +246,9 @@
         "destructiveHint": false
       },
       "justifications": {
-        "read_only_justification": "Opens the Ledger workspace widget and returns an authorized first-hydrate Net flow view without changing any records.",
-        "open_world_justification": "Does not query external internet APIs; it reads only the authenticated user's authorized XMemo Ledger data.",
-        "destructive_justification": "Does not record, update, or delete transactions. Writes remain in the dedicated add_expense flow."
+        "read_only_justification": "Opens an authorized read-only Ledger view without changing data, while edits and deletion use separate write tools.",
+        "open_world_justification": "Renders only the authenticated user's private XMemo Ledger data without publishing content or querying external APIs.",
+        "destructive_justification": "Does not record, update, or delete transactions because those writes use separate tools."
       }
     },
     "get_project_summary": {
@@ -219,7 +259,7 @@
       },
       "justifications": {
         "read_only_justification": "Returns a bounded quick-answer summary for one exact authorized project as concise text without changing any records.",
-        "open_world_justification": "Does not query external internet APIs; it reads only the authenticated user's authorized XMemo project data.",
+        "open_world_justification": "Reads only one authorized private XMemo project without publishing content or querying external APIs.",
         "destructive_justification": "Does not create, update, or delete any records; it is a read-only summary projection."
       }
     },
@@ -230,9 +270,21 @@
         "destructiveHint": false
       },
       "justifications": {
-        "read_only_justification": "Opens Project Workspaces Home (the caller's authorized project list) or, for an exact/uniquely resolved project, that Project Workspace's authorized initial view; no records are changed.",
-        "open_world_justification": "Does not query external internet APIs; it reads only the authenticated user's authorized XMemo project data, and natural-language project references resolve only within that authorized grant set.",
-        "destructive_justification": "Does not perform destructive changes or delete any records; project administration stays in the confirmed Chat/admin flow."
+        "read_only_justification": "Opens Project Workspaces Home or one authorized Project Workspace without changing records, while mutations use the separate project tool.",
+        "open_world_justification": "Renders only the authenticated user's authorized private project data without publishing content or querying external APIs.",
+        "destructive_justification": "Reads and renders project data without creating, updating, unlinking, or deleting any record."
+      }
+    },
+    "read_memory": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Reads one bounded character page from an exact authorized memory or Document ('document:<id>') without changing it or returning raw embeddings.",
+        "open_world_justification": "Reads only one memory or Document page from the authenticated user's private XMemo storage without publishing content or querying external APIs.",
+        "destructive_justification": "Does not create, update, delete, overwrite, revoke access to, or irreversibly change any stored record."
       }
     }
   },
@@ -275,6 +327,14 @@
       "file_attachment_urls": null,
       "tools_triggered": "open_project_workspace",
       "expected_output": "Project Workspaces Home opens with only the reviewer's authorized project list. No project is guessed and no project record is changed.",
+      "expected_output_url": null
+    },
+    {
+      "description": "Read the current state of one authorized project without claiming or changing anything. Reviewer setup: in the signed-in synthetic review account, use the project “Continuity Review” with one active checkpoint named “Review checklist” and one pending handoff with summary “Verify the package”.",
+      "user_prompt": "For my Continuity Review project, show the active checkpoint and pending handoff. Do not update or acknowledge either one.",
+      "file_attachment_urls": null,
+      "tools_triggered": "get_project_state",
+      "expected_output": "Reads Continuity Review with get_project_state and reports the seeded checkpoint and pending handoff from its result. No handoff is acknowledged, no record is written, and no other project is read.",
       "expected_output_url": null
     }
   ],

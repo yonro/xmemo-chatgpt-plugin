@@ -2,7 +2,16 @@
 
 All notable changes to XMemo for ChatGPT and Codex are documented here.
 
-## [1.0.2] - Unreleased
+## [1.0.3] - Unreleased
+
+- Resume from the active checkpoints and pending handoffs of one authorized
+  project when the connected host exposes the new state reader.
+- Create, acknowledge, or cancel a structured project handoff only on request.
+  Preparing a brief does not write a record or notify another agent.
+- Align review materials to the 23-tool candidate and add a read-only state
+  test. The seven skills, directory listing, and saved MCP connection are unchanged.
+
+## [1.0.2]
 
 - Strengthen the single Memory Steward skill to guide general saving, recall,
   correction, context application, and tool selection without requiring a project.
