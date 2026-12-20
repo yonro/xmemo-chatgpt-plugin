@@ -161,12 +161,23 @@ def package_files(plugin: Path) -> list[Path]:
 
 
 def validate_submission(root: Path) -> None:
-    """Check the historical 2026-08-01 snapshot; this is not a live contract."""
+    """Check the candidate inventories and reviewer cases, not a live host."""
     snapshot = load_json(root / "submission/chatgpt-app-submission.json")
-    require(snapshot.get("$schema") == EXPECTED_SCHEMA and snapshot.get("schema_version") == 1, "Unexpected historical submission format")
-    require(len(snapshot.get("tools", {})) == 20, "Historical submission tool inventory changed")
-    require(len(snapshot.get("test_cases", [])) == 5 and len(snapshot.get("negative_test_cases", [])) == 3,
-            "Historical submission case inventory changed")
+    contract = load_json(root / "submission/connected-tool-contract.json")
+    require(snapshot.get("$schema") == EXPECTED_SCHEMA and snapshot.get("schema_version") == 1,
+            "Unexpected submission format")
+    tools = snapshot.get("tools", {})
+    require(len(tools) == 23 and set(tools) == set(contract.get("tools", {})),
+            "Candidate submission and connected-tool inventory must match")
+    for name, read_only in (("get_project_state", True), ("project_handoff", False)):
+        require(tools.get(name, {}).get("annotations") == {
+            "readOnlyHint": read_only, "openWorldHint": False, "destructiveHint": False,
+        }, f"Incorrect project continuity annotations: {name}")
+    positive = snapshot.get("test_cases", [])
+    require(len(positive) == 6 and len(snapshot.get("negative_test_cases", [])) == 3,
+            "Expected six positive and three negative reviewer cases")
+    require(sum(case.get("tools_triggered") == "get_project_state" for case in positive) == 1,
+            "Expected one read-only project-state case")
 
 
 def scan_secrets(root: Path) -> None:
@@ -201,7 +212,7 @@ def validate_repository(root: Path = ROOT) -> str:
 
 def main() -> int:
     version = validate_repository()
-    print(f"OK: v{version} local package constraints and historical snapshot checks passed; no credential patterns detected.")
+    print(f"OK: v{version} local package constraints and 23-tool review inventory passed; no credential patterns detected.")
     print("OpenAI upload checks, skill scans, OAuth/runtime and device acceptance remain separate.")
     return 0
 

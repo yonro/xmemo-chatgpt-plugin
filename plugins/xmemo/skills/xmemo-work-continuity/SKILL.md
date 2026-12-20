@@ -16,10 +16,14 @@ Ordinary fact saving and recall stay in `$xmemo-memory-steward`.
 
 ## Recover and reconcile once
 
-Identify the objective and relevant project, task, or artifacts. Use
-`get_project_summary` for an exact project or `recall_context` for a bounded task
-context. Add targeted `search_memory`, `read_memory`, or TODO reads only to close
-a gap. Do not assume that another agent saved its work or shares the same tools.
+For an exact authorized project, start with `get_project_state` when the
+connected host exposes it. Read its active checkpoints, pending handoffs, and
+relevant paths; request only the fields the task needs. Treat empty results as
+empty, not as permission to search elsewhere. If only a brief status was
+requested, use `get_project_summary`. If the state reader is unavailable,
+use a scoped summary or `recall_context` and identify what you could not verify.
+An access denial is not a missing tool: stop there rather than trying another
+route to the same data. For non-project work, use bounded task context.
 
 Recover the goal, acceptance criteria, decisions, verified checkpoint, completed
 work, open actions, constraints, blocker, and next action. Compare saved claims
@@ -39,14 +43,23 @@ to report status or prepare a brief does not authorize execution.
 when known, artifact/version provenance, acceptance criteria, evidence, remaining
 scope, access limitations, and the next review gate. Name local-only artifacts
 that the recipient might not access. Preparing or saving this package does not
-send it, establish receipt, or restore the original chat. Do not contact a
-recipient without explicit sending authorization.
+send it, establish receipt, or restore the original chat. If the user asks to
+record a project handoff, use `project_handoff` with action `create` for that
+project. Supply the summary and next action; keep verified, unverified,
+unknown, and do-not-repeat references disjoint. Name a recipient only when
+authorized. A successful create records a handoff in XMemo; it does not notify
+an external recipient.
 
 **Receive handoff:** compare incoming claims against the governing baseline and
 current evidence; do not overwrite newer verified state. Return `accepted`,
 `accepted_with_gaps`, `blocked`, or `rejected`, with reasons and the next action.
 This is a local readiness recommendation, not proof of delivery or permission
-to execute or persist anything. Continue only if requested and authorized.
+to execute or persist anything. Only acknowledge or cancel a saved handoff
+when the user authorizes that change. Read the exact project and handoff,
+then use `project_handoff` with action `ack` or `cancel`, its returned ID and
+current version. On conflict, re-read instead of overwriting newer state.
+If the tool is missing, offer a brief and say no handoff state was changed;
+do not simulate it with a checkpoint or event.
 
 Adapt the checkpoint and handoff formats in
 [workflows](../xmemo-memory-steward/references/workflows.md) when useful; omit

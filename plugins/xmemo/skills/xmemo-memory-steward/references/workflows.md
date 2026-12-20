@@ -75,8 +75,9 @@ Record a separate milestone event only when the occurrence belongs in history.
 
 ## Resume Brief
 
-Build from the latest relevant working state, then reconcile it with newer
-project summaries, decisions, TODOs, events, and durable memories.
+For an exact project, read its checkpoints and pending handoffs with
+`get_project_state` when available. Reconcile them with current artifacts,
+decisions, TODOs, and newer evidence; a historical event is not current state.
 
 ```text
 Resume Brief
@@ -95,10 +96,10 @@ older checkpoint.
 
 ## Cross-conversation or cross-agent handoff
 
-For an authorized saved handoff, write the checkpoint first, then record an
-event only if that occurrence is also authorized. A saved brief records handoff
-preparation, not completed delivery or receipt. Add a TODO only when
-there is a concrete follow-up with meaningful ownership.
+Draft the brief without writing. If a saved project handoff is requested, use
+`project_handoff` with action `create`. A saved handoff is not an external send
+or an acknowledgement. Do not add a checkpoint, event, or TODO without separate
+authorization. If the tool is unavailable, return the brief as a draft.
 
 ```text
 Handoff

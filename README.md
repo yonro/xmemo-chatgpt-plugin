@@ -21,7 +21,7 @@ This repository is the public release layer for the XMemo OpenAI integration. It
 
 ## Professional skills
 
-The 1.0.2 candidate packages seven skills: one general Memory Steward and six
+The 1.0.3 candidate packages seven skills: one general Memory Steward and six
 focused workflows. Memory Steward handles basic saving and recall directly,
 chooses the appropriate tools, and guides specialized work to companion skills.
 All use the same public XMemo tool contract. This package adds no server-side
@@ -50,7 +50,7 @@ plugins/xmemo/                         Installable XMemo plugin package
   .mcp.json                            Production XMemo MCP endpoint
   skills/                              One Memory Steward and six focused workflows
   assets/                              Icons and review screenshots
-submission/                            Submitted ChatGPT review snapshot
+submission/                            ChatGPT review materials
 docs/                                  Architecture and release documentation
 scripts/                               Validation and packaging tools
 ```
@@ -85,7 +85,7 @@ The public ChatGPT listing is distributed through OpenAI's plugin directory afte
 python scripts/validate_repo.py
 ```
 
-The validator checks manifests, referenced files, the MCP endpoint declaration, the historical submission snapshot, tool/test counts, and common credential patterns. GitHub Actions runs the same gate on pushes, pull requests, and version tags.
+The validator checks manifests, referenced files, the MCP endpoint declaration, the candidate submission and tool inventory, review-case counts, and common credential patterns. GitHub Actions runs the same gate on pushes, pull requests, and version tags.
 
 ## Release model
 
@@ -102,7 +102,11 @@ Versions use semantic versioning. A tag such as `v1.0.0` must match `plugins/xme
 
 MIT. See [LICENSE](LICENSE).
 
-## Version 1.0.2
+## Version 1.0.3
+
+See [supplementary update and reviewer fixture](submission/README.md). Package validation does not attest to deployment, host tool availability, or directory publication.
+
+## Previous version: 1.0.2
 
 See [release changes and acceptance status](docs/RELEASE_1.0.2.md) and the
-[guidelines audit](docs/GUIDELINES_AUDIT_1.0.2.md). The package is a development candidate until OpenAI scans and real-client acceptance are complete.
+[guidelines audit](docs/GUIDELINES_AUDIT_1.0.2.md) for that version.
